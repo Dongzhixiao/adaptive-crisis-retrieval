@@ -1,0 +1,21 @@
+{
+  "classes": [
+    "caution_and_advice",
+    "displaced_people_and_evacuations",
+    "infrastructure_and_utility_damage",
+    "injured_or_dead_people",
+    "missing_or_found_people",
+    "not_humanitarian",
+    "requests_or_urgent_needs",
+    "rescue_volunteering_or_donation_effort"
+  ],
+  "data_sha256": "6865f0f3e53b67b83a1bf460b20d34dc34f6cd5a8b5f0fc8dcae1ab45e8fb1ec",
+  "model": {
+    "config.json": "e3a6306ec68bb4fbd5329e08614558d70a116df20f5350ad714da0e751784f1b",
+    "model.safetensors": "996148001792127837a8c1f5130552ea95992de7b9e71a89e6c420ccb3bc376a",
+    "tokenizer.json": "2bb1a22cfbe25b8e5a232b7fc4d7fc5073923b45724a5f813b00811bb6620f66",
+    "tokenizer_config.json": "4438dfb312bba52b460829e8a84ff53282ff9f94e495469193ff0c3723a32c0d"
+  },
+  "external_url": "https://huggingface.co/datasets/timhigins/crisisbench/resolve/ed3310d6090c3128e0fc0231b1f867015d6a8232/data/event_aware_en/crisis_consolidated_humanitarian_filtered_lang_en_w_event_info_test.tsv",
+  "external_sha256": "a2b28633a8caeee651b42c192fc9b9315f63f72d343570361542166d6fb31faf"
+}

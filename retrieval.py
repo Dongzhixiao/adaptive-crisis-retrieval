@@ -11,10 +11,10 @@ def candidates(query, index, labels, classes):
         raise ValueError("Invalid index labels")
     if min(map(len, groups)) < 5:
         raise ValueError("Each class needs at least five items")
-    ids = np.stack([
-        g[np.argsort(-scores[:, g], axis=1, kind="stable")[:, :5]]
-        for g in groups
-    ], axis=1)
+    ids = np.stack(
+        [g[np.argsort(-scores[:, g], axis=1, kind="stable")[:, :5]] for g in groups],
+        axis=1,
+    )
     cosine = np.take_along_axis(scores, ids[:, :, 0], axis=1)
     nearest = np.argsort(-scores, axis=1, kind="stable")[:, :5]
     return cosine, ids, labels[nearest]
@@ -27,8 +27,9 @@ def features(prob, cosine):
         raise ValueError("Expected two matching matrices with at least two classes")
     if not (np.isfinite(prob).all() and np.isfinite(cosine).all() and (prob > 0).all()):
         raise ValueError("Use positive probabilities and finite scores")
-    return np.stack((np.rint(np.log(prob) * 1000) / 1000,
-                     np.rint(cosine * 10000) / 700), axis=2)
+    return np.stack(
+        (np.rint(np.log(prob) * 1000) / 1000, np.rint(cosine * 10000) / 700), axis=2
+    )
 
 
 def alternatives(scores, primary):
@@ -42,6 +43,11 @@ def alternatives(scores, primary):
 
 def fit(prob, cosine, primary, truth, nearest):
     x = features(prob, cosine)
+    weights = learn(x, truth)
+    return weights, threshold(x @ weights, primary, truth, nearest, 4)
+
+
+def learn(x, truth):
     truth = np.asarray(truth)
     rows = np.arange(len(x))
 
@@ -52,12 +58,23 @@ def fit(prob, cosine, primary, truth, nearest):
         value = (logsumexp(s, axis=1) - s[rows, truth]).sum() + 0.5 * w @ w
         return value, np.einsum("ij,ijk->k", g, x) + w
 
-    result = minimize(loss, [1., 1.], method="L-BFGS-B", jac=True,
-                      bounds=[(0, None)] * 2, options={"ftol": 1e-13})
+    result = minimize(
+        loss,
+        [1.0, 1.0],
+        method="L-BFGS-B",
+        jac=True,
+        bounds=[(0, None)] * 2,
+        options={"ftol": 1e-13},
+    )
     if not result.success:
         raise RuntimeError(result.message)
-    weights = np.round(result.x, 6)
-    classes, margins = alternatives(x @ weights, primary)
+    return np.round(result.x, 6)
+
+
+def threshold(scores, primary, truth, nearest, limit):
+    truth = np.asarray(truth)
+    classes, margins = alternatives(scores, primary)
+    classes, margins = classes[:, :limit], margins[:, :limit]
     correct = truth == primary
     gain = (classes == truth[:, None]).astype(int)
     order = np.argsort(-margins.ravel(), kind="stable")
@@ -67,9 +84,13 @@ def fit(prob, cosine, primary, truth, nearest):
     change = (gain - correct[:, None]).ravel()[order]
     matches = 5 * correct.sum() + np.r_[0, change.cumsum()[end]]
     feasible = matches >= (nearest == truth[:, None]).sum()
-    keys = (-matches, -hits, -feasible.astype(int)) if feasible.any() else (-hits, -matches)
+    keys = (
+        (-matches, -hits, -feasible.astype(int))
+        if feasible.any()
+        else (-hits, -matches)
+    )
     best = np.lexsort((np.arange(len(matches)), *keys))[0]
-    return weights, np.r_[np.inf, values[end]][best]
+    return np.r_[np.inf, values[end]][best]
 
 
 def retrieve(model, prob, cosine, primary, ids):
